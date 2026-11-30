@@ -4,8 +4,7 @@
 
 L’obiettivo sperimentale è riprodurre la soluzione vincitrice del **2025 IEEE GRSS Data Fusion Contest, Track 2**, verificarne le prestazioni secondo un protocollo comparabile e utilizzare la riproduzione come riferimento per eventuali miglioramenti.
 
-**Stato attuale (27 novembre 2026):** completate l’analisi dei dati, la preparazione sperimentale e una baseline U-Net multimodale su un campione di 18 immagini di training e 9 di validation. La pipeline è stata rieseguita da zero e i risultati principali sono stati riprodotti anche dopo la separazione dei notebook di preparazione e addestramento. La soluzione vincitrice non è ancora stata riprodotta.
-
+**Stato attuale (30 novembre 2026):** completate l’analisi dei dati, la preparazione sperimentale e l’implementazione di una baseline U-Net multimodale su un campione di 18 immagini di training e 9 di validation. La pipeline è stata validata mediante esecuzioni complete, verificando la riproducibilità dei risultati sperimentali. Le prossime fasi riguardano la riproduzione della soluzione vincitrice del DFC2025 e il confronto delle prestazioni.
 ## Percorso di lettura
 
 | Notebook | Domanda a cui risponde | Stato |
@@ -205,7 +204,7 @@ Le copie dei repository esterni e i dati non sono inclusi; per il loro utilizzo 
 | 3 · Change Detection | Integrare le mappe degli edifici, ricostruire il metodo con pseudo-etichette e post-processing. | Da iniziare |
 | 4 · Confronto finale | Verificare il protocollo ufficiale, confrontare i metodi a condizioni comparabili e discutere gli errori. | Da iniziare |
 
-Nei materiali dei vincitori esaminati non sono stati individuati i pesi finali; gli script contengono chiamate esplicite a CUDA. Prima della fase 2 occorre verificare dipendenze, disponibilità GPU e fattibilità dell’addestramento, valutando MPS oppure un ambiente NVIDIA remoto. La scala degli esperimenti e l’eventuale confronto con il benchmark completo dipenderanno dalle risorse disponibili e dalle indicazioni del relatore.
+Nei materiali della soluzione vincitrice esaminati non sono stati individuati i pesi finali dei modelli. Il codice originale utilizza CUDA, mentre l’ambiente di sviluppo attualmente utilizzato si basa su macOS con accelerazione MPS. Prima di procedere con la riproduzione, sarà necessario verificare la compatibilità delle implementazioni e definire una configurazione sperimentale adeguata.
 
 Eventuali miglioramenti (loss pesata, campionamento bilanciato o altri interventi mirati) saranno considerati soltanto dopo aver affrontato la riproduzione del metodo vincitore, compatibilmente con le risorse e i tempi della tesi.
 
