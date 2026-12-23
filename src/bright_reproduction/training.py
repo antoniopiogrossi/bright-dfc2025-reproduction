@@ -84,6 +84,26 @@ def salva_checkpoint(
 
     return percorso
 
+def _denominatore_loss(criterio, target, validita, pixel_validi):
+    """Calcola il denominatore della Cross-Entropy media."""
+
+    if not isinstance(criterio, torch.nn.CrossEntropyLoss):
+        raise TypeError("È richiesta una CrossEntropyLoss.")
+
+    if criterio.reduction != "mean":
+        raise ValueError("È richiesta reduction='mean'.")
+
+    if criterio.weight is None:
+        return float(pixel_validi)
+
+    pesi_validi = criterio.weight[target[validita]]
+    denominatore = pesi_validi.sum().item()
+
+    if not np.isfinite(denominatore) or denominatore <= 0:
+        raise ValueError("Somma dei pesi non valida.")
+
+    return denominatore
+
 
 def addestra_epoca(
     modello,
@@ -97,6 +117,7 @@ def addestra_epoca(
     modello.train()
 
     loss_totale = 0.0
+    peso_totale = 0.0
     pixel_totali = 0
     batch_eseguiti = 0
 
@@ -105,12 +126,15 @@ def addestra_epoca(
         inputs = batch["input"].to(device)
         target = batch["target"].to(device)
 
-        pixel_validi = (
-            target != criterio.ignore_index
-        ).sum().item()
+        validita = target != criterio.ignore_index
+        pixel_validi = validita.sum().item()
 
         if pixel_validi == 0:
             continue
+
+        denominatore = _denominatore_loss(
+            criterio, target, validita, pixel_validi
+        )
 
         loss = training_step(
             modello,
@@ -120,7 +144,8 @@ def addestra_epoca(
             optimizer
         )
 
-        loss_totale += loss * pixel_validi
+        loss_totale += loss * denominatore
+        peso_totale += denominatore
         pixel_totali += pixel_validi
         batch_eseguiti += 1
 
@@ -128,7 +153,7 @@ def addestra_epoca(
         raise RuntimeError("Nessun pixel valido nell'epoca.")
 
     return {
-        "loss": loss_totale / pixel_totali,
+        "loss": loss_totale / peso_totale,
         "pixel_validi": pixel_totali,
         "batch_eseguiti": batch_eseguiti
     }
@@ -140,6 +165,7 @@ def valida_epoca(modello, loader, criterio, device):
     modello.eval()
 
     loss_totale = 0.0
+    peso_totale = 0.0
     pixel_totali = 0
     batch_eseguiti = 0
     batch_ignorati = 0
@@ -154,15 +180,17 @@ def valida_epoca(modello, loader, criterio, device):
             target = batch["target"].to(device)
 
             validita = target != criterio.ignore_index
-
             pixel_validi = validita.sum().item()
 
             if pixel_validi == 0:
                 batch_ignorati += 1
                 continue
 
-            logits = modello(inputs)
+            denominatore = _denominatore_loss(
+                criterio, target, validita, pixel_validi
+            )
 
+            logits = modello(inputs)
             loss = criterio(logits, target).item()
 
             if not np.isfinite(loss):
@@ -181,7 +209,8 @@ def valida_epoca(modello, loader, criterio, device):
                 n_classi=4
             )
 
-            loss_totale += loss * pixel_validi
+            loss_totale += loss * denominatore
+            peso_totale += denominatore
             pixel_totali += pixel_validi
             batch_eseguiti += 1
 
@@ -191,13 +220,12 @@ def valida_epoca(modello, loader, criterio, device):
         )
 
     return {
-        "loss": loss_totale / pixel_totali,
+        "loss": loss_totale / peso_totale,
         "pixel_validi": pixel_totali,
         "batch_eseguiti": batch_eseguiti,
         "batch_ignorati": batch_ignorati,
         "matrice_confusione": matrice_totale
     }
-
 
 def addestra_modello(
     modello,
@@ -210,9 +238,13 @@ def addestra_modello(
     storico,
     configurazione,
     cartella_checkpoint,
-    cartella_risultati
+    cartella_risultati,
+    criterio_val=None
 ):
     """Addestra e valuta il modello fino al numero di epoche richiesto."""
+
+    if criterio_val is None:
+        criterio_val = criterio
 
     cartella_checkpoint = Path(cartella_checkpoint)
     cartella_risultati = Path(cartella_risultati)
@@ -259,7 +291,7 @@ def addestra_modello(
         risultato_val = valida_epoca(
             modello,
             loader_val,
-            criterio,
+            criterio_val,
             device
         )
 
